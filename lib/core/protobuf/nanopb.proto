@@ -1,0 +1,17 @@
+// Stub nanopb.proto for Dart protoc generation.
+// nanopb options only affect Nanopb C code generation (max_size, etc.)
+// and have no effect on the Protobuf wire format.
+// This file allows protoc to resolve the import without errors.
+syntax = "proto2";
+import "google/protobuf/descriptor.proto";
+
+extend google.protobuf.FieldOptions {
+    optional NanoPBOptions nanopb = 1010;
+}
+
+message NanoPBOptions {
+    optional int32 max_size = 1;
+    optional int32 max_count = 2;
+    optional bool fixed_length = 4;
+    optional bool fixed_count = 5;
+}
