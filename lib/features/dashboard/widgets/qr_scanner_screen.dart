@@ -11,32 +11,21 @@ class QrScannerScreen extends StatefulWidget {
   State<QrScannerScreen> createState() => _QrScannerScreenState();
 }
 
-class _QrScannerScreenState extends State<QrScannerScreen> with SingleTickerProviderStateMixin {
+class _QrScannerScreenState extends State<QrScannerScreen> {
   final MobileScannerController _controller = MobileScannerController(
     detectionSpeed: DetectionSpeed.normal,
     facing: CameraFacing.back,
   );
   
-  late AnimationController _laserController;
-  late Animation<double> _laserAnimation;
   bool _hasDetected = false;
 
   @override
   void initState() {
     super.initState();
-    _laserController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 2),
-    )..repeat(reverse: true);
-    
-    _laserAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _laserController, curve: Curves.easeInOut),
-    );
   }
 
   @override
   void dispose() {
-    _laserController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -58,7 +47,6 @@ class _QrScannerScreenState extends State<QrScannerScreen> with SingleTickerProv
           // ─── CAMERA VIEW ───
           MobileScanner(
             controller: _controller,
-            scanWindow: scanWindow,
             onDetect: (capture) {
               if (_hasDetected) return;
               final List<Barcode> barcodes = capture.barcodes;
@@ -168,38 +156,6 @@ class _QrScannerScreenState extends State<QrScannerScreen> with SingleTickerProv
                   CustomPaint(
                     size: Size(scanWindowSize, scanWindowSize),
                     painter: _ScannerBorderPainter(color: AppColors.cyberCyan),
-                  ),
-                  
-                  // Scanning Laser line
-                  AnimatedBuilder(
-                    animation: _laserAnimation,
-                    builder: (context, child) {
-                      final topOffset = _laserAnimation.value * (scanWindowSize - 4);
-                      return Positioned(
-                        top: topOffset,
-                        left: 12,
-                        right: 12,
-                        child: Container(
-                          height: 3,
-                          decoration: BoxDecoration(
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.cyberCyan.withOpacity(0.8),
-                                blurRadius: 8,
-                                spreadRadius: 2,
-                              ),
-                            ],
-                            gradient: LinearGradient(
-                              colors: [
-                                AppColors.cyberCyan.withOpacity(0.1),
-                                AppColors.cyberCyan,
-                                AppColors.cyberCyan.withOpacity(0.1),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
                   ),
                 ],
               ),
