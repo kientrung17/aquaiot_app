@@ -74,7 +74,7 @@ class _QrScannerScreenState extends State<QrScannerScreen> with SingleTickerProv
                 }
               }
             },
-            errorBuilder: (context, error, child) {
+            errorBuilder: (context, error) {
               return Center(
                 child: Container(
                   padding: const EdgeInsets.all(24),
@@ -233,10 +233,10 @@ class _QrScannerScreenState extends State<QrScannerScreen> with SingleTickerProv
                   // Flash toggle & Camera Switch
                   Row(
                     children: [
-                      ValueListenableBuilder<TorchState>(
-                        valueListenable: _controller.torchState,
+                      ValueListenableBuilder<MobileScannerState>(
+                        valueListenable: _controller,
                         builder: (context, state, child) {
-                          final isOn = state == TorchState.on;
+                          final isOn = state.torchState == TorchState.on;
                           return _buildGlassButton(
                             icon: isOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
                             iconColor: isOn ? Colors.amberAccent : Colors.white,
