@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../core/services/mqtt_service.dart';
 import '../core/protobuf/aquacontrol.pb.dart';
+import '../core/database/telemetry_db.dart';
 import 'log_provider.dart';
 
 class MonitorState {
@@ -199,6 +200,10 @@ class TelemetryNotifier extends Notifier<TelemetryState> {
   static const _heartbeatTimeout = Duration(seconds: 15);
   Timer? _heartbeatTimer;
 
+  // Data logging timer
+  Timer? _loggingTimer;
+  int _loggingIntervalMinutes = 0; // 0 means disabled
+
   @override
   TelemetryState build() {
     final sw = Stopwatch()..start();
@@ -214,9 +219,13 @@ class TelemetryNotifier extends Notifier<TelemetryState> {
     _heartbeatTimer?.cancel();
     _heartbeatTimer = Timer.periodic(_heartbeatInterval, (_) => _checkHeartbeat());
 
+    // Khởi chạy timer ghi dữ liệu định kỳ
+    _setupLoggingTimer();
+
     // Hủy timer khi provider bị dispose
     ref.onDispose(() {
       _heartbeatTimer?.cancel();
+      _loggingTimer?.cancel();
     });
 
     // Khôi phục ao nuôi từ Hive box
@@ -302,6 +311,59 @@ class TelemetryNotifier extends Notifier<TelemetryState> {
   /// Ngắt kết nối MQTT
   void disconnectMqtt() {
     _mqttService.disconnect();
+  }
+
+  /// Cập nhật chu kỳ lưu dữ liệu
+  void setLoggingInterval(int minutes) {
+    _loggingIntervalMinutes = minutes;
+    final box = Hive.box('settings_box');
+    box.put('logging_interval', minutes);
+    _setupLoggingTimer();
+  }
+
+  void _setupLoggingTimer() {
+    _loggingTimer?.cancel();
+    final box = Hive.box('settings_box');
+    _loggingIntervalMinutes = box.get('logging_interval', defaultValue: 0);
+
+    if (_loggingIntervalMinutes > 0) {
+      _loggingTimer = Timer.periodic(Duration(minutes: _loggingIntervalMinutes), (_) => _logDataToDb());
+    }
+  }
+
+  Future<void> _logDataToDb() async {
+    final now = DateTime.now();
+    for (var gateway in state.gateways) {
+      if (!gateway.isOnline) continue;
+
+      // Lưu log cho gateway (tổng quát)
+      final gwLog = TelemetryLog(
+        gatewayId: gateway.gatewayId,
+        deviceId: 0,
+        timestamp: now,
+        ph: 0.0, // Gateway level doesn't have these, or could be average
+        doValue: 0.0,
+        temperature: 0.0,
+        sctCurrent: gateway.sctCurrent,
+        sct2Current: gateway.sct2Current,
+      );
+      await TelemetryDatabase.instance.insertLog(gwLog);
+
+      // Lưu log cho các monitors (node con)
+      for (var monitor in gateway.monitors) {
+        final monLog = TelemetryLog(
+          gatewayId: gateway.gatewayId,
+          deviceId: monitor.deviceId,
+          timestamp: now,
+          ph: monitor.ph,
+          doValue: monitor.doValue,
+          temperature: monitor.temperature,
+          sctCurrent: monitor.sctCurrent,
+          sct2Current: monitor.voltage, // Store voltage in sct2Current for monitor
+        );
+        await TelemetryDatabase.instance.insertLog(monLog);
+      }
+    }
   }
 
   void renameGateway(int id, String newName) {

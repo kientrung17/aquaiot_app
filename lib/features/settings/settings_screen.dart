@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../providers/telemetry_provider.dart';
 import 'timer_tab.dart';
-
-class SettingsScreen extends StatefulWidget {
+import 'export_data_screen.dart';
   final bool initialIsAdmin;
   final Function(bool) onRoleChanged;
   final VoidCallback onTriggerOTA;
@@ -21,7 +23,7 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProviderStateMixin {
+class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTickerProviderStateMixin {
   late bool _isAdmin;
   late TabController _tabController;
 
@@ -29,6 +31,9 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
   final TextEditingController _tempMaxCtrl = TextEditingController(text: '30.5');
   final TextEditingController _tempMinCtrl = TextEditingController(text: '27.5');
   final TextEditingController _currentMaxCtrl = TextEditingController(text: '6.5');
+  
+  // Data logging interval
+  int _loggingInterval = 0;
 
   @override
   void initState() {
@@ -39,6 +44,10 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
       vsync: this,
       initialIndex: widget.initialTabIndex, // Đồng bộ tab mở ra
     );
+    
+    // Load setting
+    final box = Hive.box('settings_box');
+    _loggingInterval = box.get('logging_interval', defaultValue: 0);
   }
 
   @override
@@ -370,6 +379,111 @@ class _SettingsScreenState extends State<SettingsScreen> with SingleTickerProvid
                     ),
                   ),
                 ],
+                const SizedBox(height: 28),
+
+                // 4. KHU VỰC LƯU TRỮ VÀ XUẤT DỮ LIỆU
+                Text(
+                  'DỮ LIỆU & LỊCH SỬ',
+                  style: textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.8,
+                    color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.darkCardBg : AppColors.lightCardBg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isDark ? AppColors.offlineGray.withOpacity(0.12) : AppColors.offlineGray.withOpacity(0.35),
+                    ),
+                    boxShadow: isDark
+                        ? []
+                        : [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.04),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Chu kỳ lưu dữ liệu tự động',
+                        style: TextStyle(
+                          fontSize: 12, 
+                          color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        decoration: BoxDecoration(
+                          color: isDark ? AppColors.darkBg : AppColors.lightBg,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<int>(
+                            value: _loggingInterval,
+                            isExpanded: true,
+                            dropdownColor: isDark ? AppColors.darkBg : AppColors.lightBg,
+                            style: TextStyle(
+                              color: isDark ? Colors.white : AppColors.lightTextPrimary, 
+                              fontWeight: FontWeight.bold,
+                            ),
+                            items: const [
+                              DropdownMenuItem(value: 0, child: Text('Không tự động lưu')),
+                              DropdownMenuItem(value: 1, child: Text('Mỗi 1 phút')),
+                              DropdownMenuItem(value: 5, child: Text('Mỗi 5 phút')),
+                              DropdownMenuItem(value: 10, child: Text('Mỗi 10 phút')),
+                              DropdownMenuItem(value: 60, child: Text('Mỗi 1 giờ')),
+                            ],
+                            onChanged: _isAdmin ? (value) {
+                              if (value != null) {
+                                setState(() {
+                                  _loggingInterval = value;
+                                });
+                                ref.read(telemetryProvider.notifier).setLoggingInterval(value);
+                                HapticFeedback.selectionClick();
+                              }
+                            } : null, // Disable for worker
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 46,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            HapticFeedback.selectionClick();
+                            Navigator.of(context).push(MaterialPageRoute(
+                              builder: (context) => const ExportDataScreen(),
+                            ));
+                          },
+                          icon: const Icon(Icons.download_rounded, color: Colors.white),
+                          label: const Text(
+                            'XUẤT LỊCH SỬ DỮ LIỆU (CSV)',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.royalBlue,
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10)),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),

@@ -16,6 +16,7 @@ void main() async {
   // Mở các box lưu trữ
   await Hive.openBox('gateways_box');
   await Hive.openBox('logs_box');
+  await Hive.openBox('settings_box');
 
   // Đảm bảo bọc toàn bộ ứng dụng trong ProviderScope để Riverpod hoạt động ổn định
   runApp(
