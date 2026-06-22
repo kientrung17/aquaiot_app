@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/services/udp_provisioning_service.dart';
+import 'widgets/qr_scanner_screen.dart';
 
 /// Màn hình Setup Stepper + Bridge Screen theo đặc tả AquaIOT_App_UI_Strategy.md
 /// Luồng: Bước 1 (Quét QR + Thông tin thiết bị) → Bước 2 (WiFi SSID/Pass) → Bridge Screen (Radar 30s)
@@ -75,55 +76,44 @@ class _DeviceSetupScreenState extends State<DeviceSetupScreen>
   //  ACTIONS
   // ═══════════════════════════════════════════════
 
-  void _simulateQrScan() {
+  void _simulateQrScan() async {
     HapticFeedback.mediumImpact();
-    // Phase 3: Tích hợp thật với camera QR scanner
-    // Tạm thời hiện dialog thông báo
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        final isDark = Theme.of(ctx).brightness == Brightness.dark;
-        return AlertDialog(
-          backgroundColor: isDark ? AppColors.darkCardBg : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: Row(
-            children: [
-              Icon(Icons.qr_code_scanner_rounded,
-                  color: isDark ? AppColors.cyberCyan : AppColors.royalBlue),
-              const SizedBox(width: 8),
-              Text(
-                'QUÉT MÃ QR',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.white : AppColors.lightTextPrimary,
-                ),
-              ),
-            ],
-          ),
-          content: Text(
-            'Tính năng quét mã QR trên mạch Control Hub sẽ được tích hợp ở Phase 3 (Camera + QR Decoder).\n\nHiện tại hãy nhập ID thiết bị thủ công.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.5,
-              color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(
-                'ĐÃ HIỂU',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? AppColors.cyberCyan : AppColors.royalBlue,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+    final scannedCode = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const QrScannerScreen(),
+      ),
     );
+
+    if (scannedCode != null && mounted) {
+      String cleanId = scannedCode.trim();
+      
+      // If it contains equals, e.g. device_id=101, extract value
+      if (cleanId.contains('=')) {
+        final parts = cleanId.split('=');
+        if (parts.isNotEmpty) {
+          cleanId = parts.last.trim();
+        }
+      }
+      
+      // Extract only digit characters
+      final digitRegExp = RegExp(r'\d+');
+      final match = digitRegExp.firstMatch(cleanId);
+      if (match != null) {
+        cleanId = match.group(0)!;
+      }
+
+      setState(() {
+        _idController.text = cleanId;
+      });
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('✓ Đã quét được ID thiết bị: $cleanId'),
+          backgroundColor: AppColors.cyberCyan,
+        ),
+      );
+    }
   }
 
   void _goToStep1() {
