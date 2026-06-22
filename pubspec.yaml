@@ -51,6 +51,7 @@ dependencies:
   path_provider: ^2.1.6
   csv: ^8.0.0
   share_plus: ^13.1.0
+  intl: ^0.19.0
 
 dev_dependencies:
   flutter_test:

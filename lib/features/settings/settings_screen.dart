@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../providers/telemetry_provider.dart';
 import 'timer_tab.dart';
 import 'export_data_screen.dart';
+class SettingsScreen extends ConsumerStatefulWidget {
   final bool initialIsAdmin;
   final Function(bool) onRoleChanged;
   final VoidCallback onTriggerOTA;
@@ -20,7 +21,7 @@ import 'export_data_screen.dart';
   });
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> with SingleTickerProviderStateMixin {

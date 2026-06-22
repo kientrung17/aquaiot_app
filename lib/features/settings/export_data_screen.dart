@@ -108,7 +108,7 @@ class _ExportDataScreenState extends State<ExportDataScreen> {
         ]);
       }
 
-      String csvData = const ListToCsvConverter().convert(rows);
+      String csvData = const CsvEncoder().convert(rows);
 
       // 3. Lưu vào file tạm
       final directory = await getTemporaryDirectory();
