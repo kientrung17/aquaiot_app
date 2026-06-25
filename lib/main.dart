@@ -19,11 +19,7 @@ void main() async {
   await Hive.openBox('settings_box');
 
   // Đảm bảo bọc toàn bộ ứng dụng trong ProviderScope để Riverpod hoạt động ổn định
-  runApp(
-    const ProviderScope(
-      child: MyApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: MyApp()));
 }
 
 class MyApp extends ConsumerWidget {
@@ -32,7 +28,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
-    
+
     return MaterialApp(
       title: 'AquaIOT',
       debugShowCheckedModeBanner: false,

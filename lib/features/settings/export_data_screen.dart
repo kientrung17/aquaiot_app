@@ -119,11 +119,13 @@ class _ExportDataScreenState extends State<ExportDataScreen> {
       // 4. Mở hộp thoại Share
       if (mounted) {
         final box = context.findRenderObject() as RenderBox?;
-        await Share.shareXFiles(
-          [XFile(filePath)],
-          text: 'Dữ liệu môi trường & dòng điện AquaIOT',
-          subject: 'AquaIOT Export Data',
-          sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(filePath)],
+            text: 'Dữ liệu môi trường & dòng điện AquaIOT',
+            subject: 'AquaIOT Export Data',
+            sharePositionOrigin: box!.localToGlobal(Offset.zero) & box.size,
+          ),
         );
       }
     } catch (e) {
